@@ -7,6 +7,17 @@
     let
       systems = nixpkgs.lib.systems.flakeExposed;
       forAllSystems = nixpkgs.lib.genAttrs systems;
+      # Bash associative array mapping host names to a package from the nixpkgs
+      # of the host (useful if arch is different)
+      hostPackages = attr: nixpkgs.lib.concatMapStringsSep " "
+        (s:
+          let
+            name = builtins.head (nixpkgs.lib.splitString "." s.name);
+            meta = self.colmena.meta;
+            pkg = (meta.nodeNixpkgs.${name} or meta.nixpkgs).${attr};
+          in
+          "[${name}]=${pkg} [${s.name}]=${pkg}")
+        (nixpkgs.lib.importJSON ./cdktf.json).servers.value;
       perSystem = forAllSystems (system: {
         pkgs = import nixpkgs {
           inherit system;
@@ -83,7 +94,7 @@
               runtimeInputs = with pkgs; [ colmena coreutils dnsutils gawk hurl iproute2 jq openssh ];
               text =
                 let
-                  inherit (self.colmena.meta.nixpkgs) dix;
+                  dix = hostPackages "dix";
                 in
                 ''
                   # Arguments starting with "-" are options for "colmena apply".
@@ -99,6 +110,8 @@
                   # shellcheck disable=SC2046
                   [ $# -gt 0 ] || set -- $(jq -r '.servers.value[].name | split(".")[0]' cdktf.json)
 
+                  declare -A dix=(${dix})
+
                   # Build and copy everything first, in parallel. Built systems
                   # are in .gcroots/node-NAME.
                   colmena apply push --keep-result "''${opts[@]}" --on "$(IFS=,; echo "$*")"
@@ -107,9 +120,9 @@
                     target=$(jq -er --arg node "$node" '.servers.value[].name | select(split(".")[0] == $node)' cdktf.json)
                     system=$(readlink .gcroots/node-"$node")
                     echo "### $node"
-                    nix-copy-closure --use-substitutes --to "root@$target" ${dix}
+                    nix-copy-closure --use-substitutes --to "root@$target" "''${dix[$node]}"
                     # shellcheck disable=SC2029
-                    ssh "root@$target" ${dix}/bin/dix --color always /run/current-system "$system"
+                    ssh "root@$target" "''${dix[$node]}"/bin/dix --color always /run/current-system "$system"
 
                     # Reboot when kernel, initrd, modules or NixOS version are
                     # not the same as the booted system.
@@ -241,7 +254,6 @@
               runtimeInputs = with pkgs; [ coreutils rsync socat ];
               text =
                 let
-                  inherit (self.colmena.meta.nixpkgs) rsync socat;
                   inherit (nixpkgs) lib;
                   volumeHosts = lib.concatMap
                     (s: lib.optionals (builtins.elem "web-volume" s.tags)
@@ -289,8 +301,9 @@
                   # client runs on the source and talks to the rsync server on
                   # the destination through a socket forwarded with SSH.
                   # See https://vincent.bernat.ch/en/blog/2021-rsync-ssh-two-remotes
+                  declare -A rsync=(${hostPackages "rsync"}) socat=(${hostPackages "socat"})
                   for host in "$src" "$dst"; do
-                    nix-copy-closure --use-substitutes --to "root@$host" ${rsync} ${socat}
+                    nix-copy-closure --use-substitutes --to "root@$host" "''${rsync[$host]}" "''${socat[$host]}"
                   done
 
                   # Get the command line of the rsync server.
@@ -303,7 +316,7 @@
                     echo "Cannot get the command line of the rsync server" >&2
                     exit 1
                   fi
-                  server[0]=${rsync}/bin/rsync
+                  server[0]=''${rsync[$dst]}/bin/rsync
 
                   cat > "$tmp/relay" <<EOF
                   #!/bin/sh
@@ -318,9 +331,11 @@
                   done
 
                   sock=/tmp/sync-webserver-$RANDOM$RANDOM.sock
+                  srcRsync=''${rsync[$src]}/bin/rsync
+                  srcSocat=''${socat[$src]}/bin/socat
                   ssh -o ExitOnForwardFailure=yes -o StreamLocalBindUnlink=yes \
                     -R "$sock:$tmp/rsync.sock" "root@$src" \
-                    "$(printf '%q ' ${rsync}/bin/rsync -e "sh -c '${socat}/bin/socat stdio unix-connect:$sock'" \
+                    "$(printf '%q ' "$srcRsync" -e "sh -c '$srcSocat stdio unix-connect:$sock'" \
                          "''${args[@]}" "$dir" "remote:$dir"); status=\$?; rm -f $sock; exit \$status"
                   wait "$relay"
                 '';
