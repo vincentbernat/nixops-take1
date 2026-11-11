@@ -71,20 +71,21 @@ in
   environment.systemPackages = with pkgs;
     [
       bat
-      cpuid
       ethtool
       fzf
       htop
       jq
       liboping
       mg
-      msr-tools
       mtr
       ncdu
       numactl
       sysstat
       tcpdump
       tmux
+    ] ++ lib.optionals pkgs.stdenv.hostPlatform.isx86 [
+      cpuid
+      msr-tools
     ];
   programs.zsh.enable = true;
 
