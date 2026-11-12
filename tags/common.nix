@@ -71,6 +71,7 @@ in
   environment.systemPackages = with pkgs;
     [
       bat
+      dix
       ethtool
       fzf
       htop
