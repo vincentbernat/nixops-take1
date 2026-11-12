@@ -102,6 +102,7 @@ margin=$(date -u -d '+30 days' +%Y%m%d%H%M%S)
 signed() {
     dig @"$host" -$version +norec +short "$zone" DNSKEY | awk -v zone="$zone" '
         BEGIN { print "trust-anchors {" }
+        /^;/ { next }
         { k = ""; for (i = 4; i <= NF; i++) k = k $i
           printf "  %s. static-key %s %s %s \"%s\";\n", zone, $1, $2, $3, k }
         END { print "};" }' > "$tmpdir/anchor"
@@ -111,6 +112,7 @@ delegated() {
     parent=$(dig +short "${zone#*.}" NS | head -1)
     dig @"$parent" +norec +short "$zone" DS | awk -v zone="$zone" '
         BEGIN { print "trust-anchors {" }
+        /^;/ { next }
         { d = ""; for (i = 4; i <= NF; i++) d = d $i
           printf "  %s. static-ds %s %s %s \"%s\";\n", zone, $1, $2, $3, d }
         END { print "};" }' > "$tmpdir/anchor"
