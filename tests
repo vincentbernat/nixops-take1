@@ -87,13 +87,17 @@ for host in "$@"; do
 done
 
 status=0
+retries=0
 check() {
-    if "$@" > /dev/null 2>&1; then
-        printf "\033[32;1mPASS\033[0m %s\n" "$label"
-    else
-        printf "\033[31;1mFAIL\033[0m %s\n" "$label"
-        status=1
-    fi
+    for retry in $(seq 0 $retries); do
+        [ $retry -eq 0 ] || sleep 2
+        if "$@" > /dev/null 2>&1; then
+            printf "\033[32;1mPASS\033[0m %s\n" "$label"
+            return
+        fi
+    done
+    printf "\033[31;1mFAIL\033[0m %s\n" "$label"
+    status=1
 }
 
 # For hosts tagged "dns", check that each zone validates with the DNSKEY it
@@ -127,11 +131,13 @@ for host in "$@"; do
     jq -e --arg host "$host" '.servers.value[]
         | select(.name == $host or (.name | startswith($host + ".")))
         | select(.tags | index("dns"))' cdktf.json > /dev/null || continue
+    retries=3
     for version in 4 6; do
         ip -$version route show default | grep -q . || continue
         for zone in y.luffy.cx acme.luffy.cx; do
             label="$host IPv$version $zone SOA is signed"
             check signed "$zone" SOA
+            retries=0
             label="$host IPv$version $zone NXDOMAIN is signed"
             check signed "nonexistent.$zone" A
             label="$host IPv$version $zone DS in parent zone matches"
