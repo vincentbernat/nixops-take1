@@ -50,6 +50,13 @@ in
     "kernel.yama.ptrace_scope" = 2;
   };
 
+  # zram
+  zramSwap = {
+    enable = true;
+    priority = 5;
+    memoryPercent = 50;
+  };
+
   # Lock modules
   security.lockKernelModules = true;
 
