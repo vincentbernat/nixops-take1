@@ -18,7 +18,6 @@ python3Packages.buildPythonPackage rec {
   propagatedBuildInputs = with python3Packages; [
     itsdangerous
     jinja2
-    misaka
     mistune
     html5lib
     werkzeug
