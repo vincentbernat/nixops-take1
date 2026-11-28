@@ -1,7 +1,7 @@
 {
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-    nixpkgs-small.url = "github:nixos/nixpkgs/nixos-26.05-small";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+    nixpkgs-small.url = "github:nixos/nixpkgs/nixos-26.11-small";
   };
   outputs = { self, nixpkgs, ... }@inputs:
     let
@@ -122,7 +122,7 @@
                     echo "### $node"
                     nix-copy-closure --use-substitutes --to "root@$target" "''${dix[$node]}"
                     # shellcheck disable=SC2029
-                    ssh "root@$target" "''${dix[$node]}"/bin/dix --color always /run/current-system "$system"
+                    ssh "root@$target" "''${dix[$node]}"/bin/dix --color always diff /run/current-system "$system"
 
                     # Reboot when kernel, initrd, modules or NixOS version are
                     # not the same as the booted system.
@@ -351,6 +351,12 @@
       };
       colmena = import ./network.nix {
         inherit inputs;
+      };
+      # Same as colmena.lib.makeHive, using the source of pkgs.colmena so the
+      # hive always matches the colmena binary.
+      colmenaHive = import "${self.colmena.meta.nixpkgs.colmena.src}/src/nix/hive/eval.nix" {
+        rawHive = self.colmena;
+        hermetic = true;
       };
     };
 }
