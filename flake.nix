@@ -352,8 +352,7 @@
       colmena = import ./network.nix {
         inherit inputs;
       };
-      # Same as colmena.lib.makeHive, using the source of pkgs.colmena so the
-      # hive always matches the colmena binary.
+      # See https://github.com/nix-community/colmena/issues/420
       colmenaHive = import "${self.colmena.meta.nixpkgs.colmena.src}/src/nix/hive/eval.nix" {
         rawHive = self.colmena;
         hermetic = true;
