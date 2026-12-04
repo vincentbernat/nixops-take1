@@ -206,9 +206,6 @@
                   done
                 fi
 
-                # Migration from lego 4
-                (cd "$tmp" && echo y | lego migrate --path "$state")
-
                 status=0
                 while IFS=$'\t' read -r cert names; do
                   read -ra list <<< "$names"
