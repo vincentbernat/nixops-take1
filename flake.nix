@@ -229,7 +229,7 @@
 
                   echo "### $cert: $names"
                   if ! lego --accept-tos --server "https://$server/directory" --email "$email" \
-                      --path "$state" --key-type ec384 --dns rfc2136 \
+                      --path "$state" --key-type ec256 --dns rfc2136 \
                       "''${args[@]}" "''${action[@]}"; then
                     status=1
                     continue
