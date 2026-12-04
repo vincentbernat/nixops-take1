@@ -148,7 +148,7 @@
             meta.description = "Request TLS certificates and store them in pass";
             program = nixpkgs.lib.getExe (pkgs.writeShellApplication {
               name = "certificates";
-              runtimeInputs = with pkgs; [ colmena coreutils diffutils findutils gnused jq lego openssl ];
+              runtimeInputs = with pkgs; [ colmena coreutils diffutils findutils jq lego ];
               text = ''
                 umask 077
 
@@ -188,12 +188,12 @@
                   | jq -r 'to_entries[] | [.key, (.value | join(" "))] | @tsv' \
                   > "$tmp/certificates.tsv"
 
-                RFC2136_TSIG_SECRET=$(pass show personal/nixops/dns/acme.luffy.cx/tsig/update.acme.luffy.cx)
-                export RFC2136_TSIG_SECRET
-                export RFC2136_NAMESERVER=nsupdate.luffy.cx:53
-                export RFC2136_TSIG_KEY=update.acme.luffy.cx.
-                export RFC2136_TSIG_ALGORITHM=hmac-sha256.
-                export RFC2136_SEQUENCE_INTERVAL=5
+                DNSUPDATE_TSIG_SECRET=$(pass show personal/nixops/dns/acme.luffy.cx/tsig/update.acme.luffy.cx)
+                export DNSUPDATE_TSIG_SECRET
+                export DNSUPDATE_NAMESERVER=nsupdate.luffy.cx:53
+                export DNSUPDATE_TSIG_KEY=update.acme.luffy.cx.
+                export DNSUPDATE_TSIG_ALGORITHM=hmac-sha256.
+                export DNSUPDATE_SEQUENCE_INTERVAL=5
 
                 # Lego state (account and certificates) is stored in pass as a
                 # JSON object mapping each file path to its content.
@@ -206,6 +206,9 @@
                   done
                 fi
 
+                # Migration from lego 4
+                (cd "$tmp" && echo y | lego migrate --path "$state")
+
                 status=0
                 while IFS=$'\t' read -r cert names; do
                   read -ra list <<< "$names"
@@ -213,24 +216,15 @@
                   for name in "''${list[@]}"; do
                     args+=(--domains "$name")
                   done
-                  file="$state"/certificates/''${list[0]//\*/_}
 
-                  # With an account and a previous certificate with the same names,
-                  # lego renews it when ARI says so or when less than 30 days are
-                  # left. Otherwise, request a new one.
-                  action=(run)
-                  if [ -d "$state/accounts" ] && [ -f "$file.crt" ] \
-                      && [ "$(openssl x509 -in "$file.crt" -noout -ext subjectAltName \
-                              | sed -e 1d -e 's/ //g' | tr , '\n' | sed 's/^DNS://' \
-                              | sort | paste -sd ' ')" \
-                           = "$(tr ' ' '\n' <<< "$names" | sort | paste -sd ' ')" ]; then
-                    action=(renew --no-random-sleep)
-                  fi
-
+                  # With a previous certificate with the same names, lego renews
+                  # it when ARI says so or when a third of its lifetime is left.
+                  # Otherwise, it requests a new one with exactly these names.
                   echo "### $cert: $names"
-                  if ! lego --accept-tos --server "https://$server/directory" --email "$email" \
-                      --path "$state" --key-type ec256 --dns rfc2136 \
-                      "''${args[@]}" "''${action[@]}"; then
+                  if ! lego run --accept-tos --server "https://$server/directory" --email "$email" \
+                      --path "$state" --key-type ec256 --dns dnsupdate \
+                      --no-random-sleep --force-cert-domains \
+                      "''${args[@]}"; then
                     status=1
                     continue
                   fi
