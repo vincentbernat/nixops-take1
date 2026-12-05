@@ -1,7 +1,7 @@
 { inputs, pkgs, lib, ... }:
 let
   sshKeys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOfsoHyVxxBYhzmukmFU0CrPfF4XywU+8rA1NAmZiCji bernat@chocobo"
+    "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBC4e282KgIoAN3ZJpgjqBaOJphIkioUY6cXAH+MNv6v8dozu+gdxQU4M61kuf4M/LtzJrBzz3L67S1k6/g3MeaXmdYizLOieucryCbnpyikKrJ+jRktYTcxLw2viKo/M7Q== bernat@neo"
   ];
 in
 {
