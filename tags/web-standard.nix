@@ -123,6 +123,7 @@ in
       luffy.static = true;
       luffy.precompressed = [ "br" "zstd" ];
       luffy.siteConfig = true;
+      luffy.strictTransportSecurity = true;
       extraConfig = ''
         # Bluesky
         route /.well-known/atproto-did {
