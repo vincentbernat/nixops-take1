@@ -194,6 +194,7 @@
                 export DNSUPDATE_TSIG_KEY=update.acme.luffy.cx.
                 export DNSUPDATE_TSIG_ALGORITHM=hmac-sha256.
                 export DNSUPDATE_SEQUENCE_INTERVAL=5
+                export DNSUPDATE_TTL=10
 
                 # Lego state (account and certificates) is stored in pass as a
                 # JSON object mapping each file path to its content.
