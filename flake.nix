@@ -219,7 +219,7 @@
                   # Otherwise, it requests a new one with exactly these names.
                   echo "### $cert: $names"
                   if ! lego run --accept-tos --server "https://$server/directory" --email "$email" \
-                      --path "$state" --key-type ec256 --dns dnsupdate \
+                      --path "$state" --key-type ec384 --dns dnsupdate \
                       --no-random-sleep --force-cert-domains \
                       "''${args[@]}"; then
                     status=1
