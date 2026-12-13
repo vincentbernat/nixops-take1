@@ -1,7 +1,7 @@
 { config, pkgs, lib, ... }:
 let
   nameservers = lib.unique ([ config.networking.fqdn ] ++ map (s: s.name)
-    (builtins.filter (s: builtins.elem "dns" s.tags) (lib.importJSON ../cdktf.json).servers.value));
+    (builtins.filter (s: builtins.elem "dns" s.tags) (import ../servers.nix)));
   pass = entry: [ "bash" "-c" "pass show ${entry}" ];
   zone = name: tsigKeys: {
     zoneFile = pkgs.writeText "${name}.zone" ''

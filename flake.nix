@@ -17,7 +17,7 @@
             pkg = (meta.nodeNixpkgs.${name} or meta.nixpkgs).${attr};
           in
           "[${name}]=${pkg} [${s.name}]=${pkg}")
-        (nixpkgs.lib.importJSON ./cdktf.json).servers.value;
+        (import ./servers.nix);
       perSystem = forAllSystems (system: {
         pkgs = import nixpkgs {
           inherit system;
@@ -94,7 +94,10 @@
               runtimeInputs = with pkgs; [ colmena coreutils dnsutils gawk hurl iproute2 jq openssh ];
               text =
                 let
+                  inherit (nixpkgs) lib;
                   dix = hostPackages "dix";
+                  names = map (s: s.name) (import ./servers.nix);
+                  shortName = name: builtins.head (lib.splitString "." name);
                 in
                 ''
                   # Arguments starting with "-" are options for "colmena apply".
@@ -107,17 +110,17 @@
                       *) set -- "$@" "$arg" ;;
                     esac
                   done
-                  # shellcheck disable=SC2046
-                  [ $# -gt 0 ] || set -- $(jq -r '.servers.value[].name | split(".")[0]' cdktf.json)
+                  [ $# -gt 0 ] || set -- ${lib.escapeShellArgs (map shortName names)}
 
                   declare -A dix=(${dix})
+                  declare -A targets=(${lib.concatMapStringsSep " " (n: "[${shortName n}]=${n}") names})
 
                   # Build and copy everything first, in parallel. Built systems
                   # are in .gcroots/node-NAME.
                   colmena apply push --keep-result "''${opts[@]}" --on "$(IFS=,; echo "$*")"
 
                   for node in "$@"; do
-                    target=$(jq -er --arg node "$node" '.servers.value[].name | select(split(".")[0] == $node)' cdktf.json)
+                    target=''${targets[$node]}
                     system=$(readlink .gcroots/node-"$node")
                     echo "### $node"
                     nix-copy-closure --use-substitutes --to "root@$target" "''${dix[$node]}"
@@ -138,7 +141,7 @@
                       yes) colmena apply switch "''${opts[@]}" --on "$node" ;;
                       *) colmena apply boot --reboot "''${opts[@]}" --on "$node" ;;
                     esac
-                    ./tests "$node".luffy.cx
+                    ./tests "$target"
                   done
                 '';
             });
@@ -250,7 +253,7 @@
                   volumeHosts = lib.concatMap
                     (s: lib.optionals (builtins.elem "web-volume" s.tags)
                       [ s.name (builtins.head (lib.splitString "." s.name)) ])
-                    (lib.importJSON ./cdktf.json).servers.value;
+                    (import ./servers.nix);
                   volumeSites = builtins.attrNames (import ./tags/web-volume.nix).services.caddy.virtualHosts;
                 in
                 ''

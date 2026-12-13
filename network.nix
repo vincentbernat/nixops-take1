@@ -32,8 +32,7 @@ let
       ./tags/common.nix
     ] ++ modules;
   };
-  cdktf-servers-json = (lib.importJSON ./cdktf.json).servers.value;
-  cdktf-servers = map
+  servers = map
     (s:
       let
         tag-imports = builtins.filter (t: builtins.pathExists t) (map (t: ./tags + "/${t}.nix") s.tags);
@@ -45,24 +44,10 @@ let
           storage = s.storage or null;
           modules = [
             (./hardware/. + "/${s.hardware}.nix")
-          ] ++ tag-imports;
+          ] ++ tag-imports ++ s.modules or [ ];
         };
       })
-    cdktf-servers-json;
-  # Servers not managed with CDKTF
-  other-servers = [
-    {
-      name = "eizo";
-      value = server {
-        name = "eizo.luffy.cx";
-        ipv4Address = "82.65.183.113";
-        ipv6Address = "2a01:e0a:f61:4db0::ffff";
-        storage = null;
-        tags = [ ];
-        modules = [ ./hardware/eizo.nix ./hosts/eizo ];
-      };
-    }
-  ];
+    (import ./servers.nix);
 in
 {
   meta = {
@@ -73,4 +58,4 @@ in
       config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "microcode-intel" ];
     };
   };
-} // builtins.listToAttrs (cdktf-servers ++ other-servers)
+} // builtins.listToAttrs servers

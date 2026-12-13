@@ -1,8 +1,9 @@
 # eizo
 
-*eizo* is a NAS, media server and router. Deploy it with:
+*eizo* is a NAS, media server and router. It is declared in `servers.nix`.
+Deploy it with:
 
-    colmena apply --on eizo
+    nix run .#deploy eizo
 
 # Installing NixOS from Debian
 
