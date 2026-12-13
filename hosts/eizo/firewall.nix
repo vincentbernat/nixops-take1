@@ -3,6 +3,8 @@ let
   interfaces = import ./interfaces.nix;
 in
 {
+  boot.blacklistedKernelModules = [ "nf_nat_sip" "nf_conntrack_sip" ];
+
   # The rules also configure interfaces and enable forwarding.
   systemd.services.firewall = {
     description = "Setup firewall";
@@ -22,6 +24,7 @@ in
       ExecStart = "${./firewall}/run";
     };
   };
+
   # No network without a firewall
   systemd.services.systemd-networkd = {
     wants = [ "firewall.service" ];
@@ -29,8 +32,7 @@ in
     serviceConfig.ExecStartPre = "+${pkgs.systemd}/bin/systemctl is-active --quiet firewall.service";
   };
 
-  boot.blacklistedKernelModules = [ "nf_nat_sip" "nf_conntrack_sip" ];
-
+  # Logging
   services.ulogd = {
     enable = true;
     settings =

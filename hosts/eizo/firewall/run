@@ -36,7 +36,13 @@ alias main='true ||'
         unshare -n -- $0 -f ${trace:+-t} 4> >(sed 's/^/IPv4: /') 6> >(sed 's/^/IPv6: /')
         exit $?
     }
-    unshare -n -- $0 -f ${trace:+-t} 4> >(iptables-restore) 6> >(ip6tables-restore)
+    tmp=$(mktemp -d)
+    trap "rm -rf ${(q)tmp}" EXIT
+    unshare -n -- $0 -f ${trace:+-t} 4> $tmp/ipv4 6> $tmp/ipv6
+    iptables-restore --test < $tmp/ipv4
+    ip6tables-restore --test < $tmp/ipv6
+    iptables-restore < $tmp/ipv4
+    ip6tables-restore < $tmp/ipv6
     alias iptables=true
     alias ip6tables=true
     alias main='false ||'
