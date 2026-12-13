@@ -84,3 +84,37 @@ efibootmgr -o 0004,0000,0003,0002
 
 Boot the Debian entry (`efibootmgr -n 0000`, or from the firmware menu). Both
 systems use the same user IDs, so the NAS volumes work with both.
+
+# TODO: drop fixed user IDs
+
+`hosts/eizo/ids.nix` keeps the user and group IDs from Debian, so both systems
+can use the NAS volumes. Once Debian is gone, most of them can go away.
+
+The plan is to keep only the GID of `nas`:
+
+1. Put the shared media in the `nas` group, with setgid directories and a
+   default ACL, so that any member of `nas` can write, whatever its UID:
+
+   ```
+   chgrp -R nas /srv/media
+   find /srv/media -type d -exec chmod g+s {} +
+   setfacl -R -m g:nas:rwX -m d:g:nas:rwX /srv/media
+   ```
+
+2. In the firewall, match services by cgroup instead of by user. For example,
+   replace `-m owner --uid-owner flexget` with
+   `-m cgroup --path system.slice/container@flexget.service/…`. Find the exact
+   path of a service with `systemctl status` on the host. Each path should be
+   checked, as they are long and depend on systemd-nspawn.
+
+3. Use `DynamicUser` for the services in containers, with `nas` as a
+   supplementary group when they need the media. For private data
+   (`/srv/flexget`, `/srv/system/mysql`, `/var/lib/transmission`), chown the
+   directory when the service starts and give it back to `nobody` when it stops,
+   as for GoatCounter (see `modules/goatcounter.nix`).
+
+4. For NFS, use `anonuid=65534` (`nobody`) with the GID of `nas`. Files written
+   by Kodi are then writable by the members of `nas`.
+
+5. Remove the users from the host and the IDs from `hosts/eizo/ids.nix`,
+   except `nas`.
