@@ -63,6 +63,7 @@ for userport in \
     chrony:udp/ntp root:udp/ntp \
     root:tcp/http root:tcp/https \
     xbmc:tcp/http xbmc:tcp/https \
+    postfix:tcp/submissions \
     root:tcp/domain \
     unbound:udp/domain unbound:tcp/domain \
     unbound:tcp/853 \

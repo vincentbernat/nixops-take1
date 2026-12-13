@@ -10,13 +10,13 @@ templates:
       itorrents:
         regexp: 'https?://itorrents.org/torrent/(?P<id>.*)\.torrent(?:\?.*)?'
         format: 'magnet:?xt=urn:btih:\g<id>'
-    # notify:
-    #   task:
-    #     via:
-    #       - email:
-    #           from: bernat@luffy.cx
-    #           to: bernat@luffy.cx
-    #           smtp_host: localhost
+    notify:
+      task:
+        via:
+          - email:
+              from: bernat@luffy.cx
+              to: bernat@luffy.cx
+              smtp_host: localhost
     verify_ssl_certificates: false
     retry_failed:
       retry_time: 20 minutes

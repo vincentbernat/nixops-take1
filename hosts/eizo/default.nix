@@ -29,6 +29,7 @@ in
   ]
     (_: "ignore");
 
+  luffy.postfix.enable = true;
   services.fwupd.enable = true;
   services.lldpd.enable = true;
 
