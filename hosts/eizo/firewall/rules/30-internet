@@ -1,0 +1,26 @@
+# -*- sh -*-
+
+# Rules when Internet is the source
+
+ip46tables -N INTERNET-INPUT
+ip46tables -N INTERNET-FORWARD
+ip46tables -A INPUT -i internet -j INTERNET-INPUT
+ip46tables -A FORWARD -i internet -j INTERNET-FORWARD
+
+icmp INTERNET-INPUT 50
+icmp INTERNET-FORWARD 50
+public INTERNET
+
+# We can access port 9098 for transmission
+ip46tables -A INTERNET-INPUT -p tcp --dport 9098 -j ACCEPT
+ip46tables -A INTERNET-INPUT -p udp --dport 9098 -j ACCEPT
+
+# SSH acces
+ip46tables -A INTERNET-FORWARD -p tcp -o lan-trusted -j ACCEPT
+
+# DCHPv6 (not ESTABLISHED)
+ip6tables -A INTERNET-INPUT -p udp --destination-port dhcpv6-client --source-port dhcpv6-server -j ACCEPT
+ip6tables -A INTERNET-INPUT -p icmpv6 --icmpv6-type router-advertisement -m hl --hl-eq 255 -j ACCEPT
+
+reject INTERNET-INPUT    2
+reject INTERNET-FORWARD  2

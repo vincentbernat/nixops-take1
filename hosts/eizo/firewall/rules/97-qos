@@ -1,0 +1,14 @@
+# -*- sh -*-
+
+main sysctl -qw net.core.default_qdisc=fq_codel
+
+for iface in /sys/class/net/*; do
+    [[ ${iface##*/} != "lo" ]] || continue
+    [[ $(<$iface/tx_queue_len) != 0 ]] || continue
+    [[ $(<$iface/iflink) = $(<$iface/ifindex) ]] || continue
+
+    main ip link set txqueuelen 32 dev ${iface##*/}
+    main tc qdisc replace dev ${iface##*/} root fq_codel
+done
+
+# With 1GB links, it seems pointless to do any complex QoS.

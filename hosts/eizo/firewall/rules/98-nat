@@ -1,0 +1,4 @@
+# -*- mode: sh; -*-
+
+# Default NAT rule
+iptables -t nat -A POSTROUTING -o internet -j MASQUERADE

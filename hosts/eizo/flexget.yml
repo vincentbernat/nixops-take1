@@ -1,0 +1,132 @@
+templates:
+
+  global:
+    disable:
+      - torrent_cache
+    urlrewrite:
+      torcache:
+        regexp: 'https?://torcache\.net/torrent/(?P<id>.*)\.torrent(?:\?.*)?'
+        format: 'magnet:?xt=urn:btih:\g<id>'
+      itorrents:
+        regexp: 'https?://itorrents.org/torrent/(?P<id>.*)\.torrent(?:\?.*)?'
+        format: 'magnet:?xt=urn:btih:\g<id>'
+    # notify:
+    #   task:
+    #     via:
+    #       - email:
+    #           from: bernat@luffy.cx
+    #           to: bernat@luffy.cx
+    #           smtp_host: localhost
+    verify_ssl_certificates: false
+    retry_failed:
+      retry_time: 20 minutes
+      retry_time_multiplier: 1.5
+      max_retries: 5
+
+  transmission:
+    transmission:
+      host: 127.0.0.1
+      port: 9099
+    magnets: true
+
+  blacklist:
+    regexp:
+      reject:
+        - micromkv
+        - español
+        - SeeHD
+        - TOPKEK
+        - RYoM
+        - '\[state\]'
+        - '[Dd]ual.[Aa]udio'
+        - '\[MOVCR\]'
+        - VOSTFR
+
+  anime:
+    series:
+      720p:
+        - One Piece:
+            from_group: subsplease
+    set:
+      path: "/srv/media/transmission/complete/TV/{{ series_name }}"
+
+  tv:
+    series:
+      settings:
+        720p:
+          timeframe: 24 hours
+          target: 720p webdl+ h264|h265
+          quality: 720p hdtv+ h264|h265
+          propers: 4 days
+        1080p:
+          timeframe: 24 hours
+          target: 1080p webdl+ h264|h265
+          quality: 1080p hdtv+ h264|h265
+          propers: 4 days
+      720p:
+        - It's Always Sunny in Philadelphia
+        - Only Murders in the Building
+        - Severance
+        - "Star Trek: Strange New Worlds"
+        - The Handmaid's Tale
+      1080p:
+        - 3 Body Problem
+        - A Knight of the Seven Kingdoms
+        - Blue Eye Samurai
+        - Dune Prophecy
+        - For All Mankind
+        - Foundation
+        - House of the Dragon
+        - Silo
+        - "Star Wars: Andor":
+            alternate_name:
+              - Andor
+        - Stranger Things
+        - Slow Horses
+        - The Boys
+        - The Last of Us
+        - The Mandalorian
+        - The White Lotus
+    set:
+      path: "/srv/media/transmission/complete/TV/{{ series_name }}"
+
+  # Search with:
+  # flexget execute --tasks "tv search" --discover-now --cli-config "show=halt and catch fire 720p killers"
+  search:
+    discover:
+      what:
+        - mock:
+            - title: $show
+      from:
+        - piratebay:
+            category: highres tv
+            sort_by: seeds
+
+  no-redownload:
+    exists_series:
+      - /srv/media/TV/
+
+tasks:
+
+  anime feed:
+    inputs:
+      - rss: 'https://www.nyaa.si/?page=rss&term=720p'
+      - rss: 'https://www.tokyotosho.info/rss.php?filter=1&zwnj=0&entries=450'
+      - rss: 'https://www.shanaproject.com/feeds/site/'
+    template:
+      - no-redownload
+      - blacklist
+      - anime
+      - transmission
+
+  tv feed:
+    inputs:
+      - rss:
+          url: "https://showrss.info/other/all.rss"
+          title: "tv:raw_title"
+      - rss: 'https://eztv1.xyz/ezrss.xml'
+    template:
+      - no-redownload
+      - blacklist
+      - tv
+      - transmission

@@ -1,0 +1,24 @@
+# -*- mode: sh; -*-
+
+# Default policy is to reject everything
+for chain in INPUT OUTPUT FORWARD; do
+    reject $chain
+    ip46tables -P $chain DROP
+done
+
+# Enable RPF. We are using dynamic IP, to avoid to check IP in
+# firewalls, we ensure that the routing table does that work for
+# us. We want to be strict.
+ip46tables -t raw -N RPFILTER
+ip46tables -t raw -A RPFILTER -m rpfilter -j RETURN
+iptables   -t raw -A RPFILTER -d 255.255.255.255 -p udp --sport bootpc --dport bootps -j RETURN
+ip6tables  -t raw -A RPFILTER -m rpfilter --accept-local -m addrtype --dst-type MULTICAST -j DROP
+ip46tables -t raw -A RPFILTER -m limit --limit 5/s --limit-burst 5 \
+           -j NFLOG --nflog-group 99 \
+           --nflog-prefix "NF: rpfilter: "
+ip46tables -t raw -A RPFILTER -j DROP
+ip46tables -t raw -A PREROUTING -j RPFILTER
+
+# Enable forwarding
+main sysctl -qw net.ipv4.ip_forward=1
+main sysctl -qw net.ipv6.conf.all.forwarding=1

@@ -1,0 +1,22 @@
+# -*- sh -*-
+
+# Rules when the guest LAN is the source.
+
+ip46tables -N LAN-GUEST-INPUT
+ip46tables -N LAN-GUEST-FORWARD
+ip46tables -A INPUT -i lan-guest    -j LAN-GUEST-INPUT
+ip46tables -A FORWARD -i lan-guest  -j LAN-GUEST-FORWARD
+
+icmp LAN-GUEST-INPUT   10
+icmp LAN-GUEST-FORWARD 100
+dhcp LAN-GUEST
+public LAN-GUEST
+
+# Internet access, except port 25
+ip46tables -N LAN-GUEST-FORWARD-INET
+ip46tables -A LAN-GUEST-FORWARD -o internet -j LAN-GUEST-FORWARD-INET
+ip46tables -A LAN-GUEST-FORWARD-INET -p tcp --dport smtp -j RETURN
+ip46tables -A LAN-GUEST-FORWARD-INET -j ACCEPT
+
+reject LAN-GUEST-INPUT
+reject LAN-GUEST-FORWARD

@@ -49,6 +49,20 @@ let
         };
       })
     cdktf-servers-json;
+  # Servers not managed with CDKTF
+  other-servers = [
+    {
+      name = "eizo";
+      value = server {
+        name = "eizo.luffy.cx";
+        ipv4Address = "82.65.183.113";
+        ipv6Address = "2a01:e0a:f61:4db0::ffff";
+        storage = null;
+        tags = [ ];
+        modules = [ ./hardware/eizo.nix ./hosts/eizo ];
+      };
+    }
+  ];
 in
 {
   meta = {
@@ -56,6 +70,7 @@ in
     nixpkgs = import inputs.nixpkgs {
       system = "x86_64-linux";
       overlays = [ inputs.self.overlays.default ];
+      config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "microcode-intel" ];
     };
   };
-} // builtins.listToAttrs cdktf-servers
+} // builtins.listToAttrs (cdktf-servers ++ other-servers)

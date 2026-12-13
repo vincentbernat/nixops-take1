@@ -1,0 +1,77 @@
+# -*- sh -*-
+
+# Rules when the firewall is the source.
+
+ip46tables -N FIREWALL-OUTPUT
+ip46tables -A OUTPUT -j FIREWALL-OUTPUT
+
+icmp FIREWALL-OUTPUT 50
+
+# Can emit DHCP requests
+iptables -A FIREWALL-OUTPUT -p udp --source-port bootpc --destination-port bootps -o internet -j ACCEPT
+ip6tables -A FIREWALL-OUTPUT -p udp --source-port dhcpv6-client --destination-port dhcpv6-server -o internet -j ACCEPT
+ip6tables -A FIREWALL-OUTPUT -p icmpv6 --icmpv6-type router-solicitation -o internet -j ACCEPT
+
+# Can answer to DHCP requests and DNS (dunno why the conntrack doesn't catch this)
+for iface in $lans; do
+    iptables   -A FIREWALL-OUTPUT -p udp --source-port bootps --destination-port bootpc -o $iface -j ACCEPT
+    ip6tables  -A FIREWALL-OUTPUT -p udp --source-port dhcpv6-server --destination-port dhcpv6-client -o $iface -j ACCEPT
+    ip46tables -A FIREWALL-OUTPUT -p udp --source-port domain -o $iface -j ACCEPT
+done
+
+# Can emit router advertisements
+for iface in $lans; do
+    ip6tables -A FIREWALL-OUTPUT -p icmpv6 --icmpv6-type router-advertisement -j ACCEPT
+done
+
+# Can do mdns
+ip46tables -A FIREWALL-OUTPUT -p udp --dport mdns -o lan-trusted -j ACCEPT
+ip46tables -A FIREWALL-OUTPUT -p udp --dport mdns -o lan-isolated -j ACCEPT
+# But not on others
+ip46tables -A FIREWALL-OUTPUT -p udp --dport mdns -o lan-guest -j DROP
+
+# Can do WoL
+ip46tables -A FIREWALL-OUTPUT -p udp --dport discard -o lan-trusted -j ACCEPT
+
+# Can do UPnP on lan-games
+iptables  -A FIREWALL-OUTPUT -p udp --dport 1900 -d 239.255.255.250 -o lan-games -j ACCEPT
+ip6tables -A FIREWALL-OUTPUT -p udp --dport 1900 -d ff02::c -o lan-games -j ACCEPT
+ip46tables -A FIREWALL-OUTPUT -p udp --sport 1900 -o lan-games -j ACCEPT
+iptables  -A FIREWALL-OUTPUT -p udp --dport 5350 -d 224.0.0.1 -o lan-games -j ACCEPT
+iptables  -A FIREWALL-OUTPUT -p udp --dport 5351 -d 224.0.0.1 -o lan-games -j ACCEPT
+ip6tables -A FIREWALL-OUTPUT -p udp --dport 5350 -d ff02::1 -o lan-games -j ACCEPT
+ip6tables -A FIREWALL-OUTPUT -p udp --dport 5351 -d ff02::1 -o lan-games -j ACCEPT
+ip46tables -A FIREWALL-OUTPUT -p udp --sport 5350 -o lan-games -j ACCEPT
+ip46tables -A FIREWALL-OUTPUT -p udp --sport 5351 -o lan-games -j ACCEPT
+
+# Can interact with Kodi on TV lan
+for user in xbmc bernat; do
+    ip46tables -A FIREWALL-OUTPUT -p udp --dport 9777 -o lan-tv -m owner --uid-owner $user -j ACCEPT
+    ip46tables -A FIREWALL-OUTPUT -p tcp --dport 8080 -o lan-tv -m owner --uid-owner $user -j ACCEPT
+done
+
+# Some users have unlimited Internet access, except port 25
+ip46tables -N FIREWALL-OUTPUT-INET
+ip46tables -A FIREWALL-OUTPUT-INET -p tcp --dport smtp -j RETURN
+ip46tables -A FIREWALL-OUTPUT-INET -j ACCEPT
+for user in transmission bernat; do
+    ip46tables -A FIREWALL-OUTPUT -o internet -m owner --uid-owner $user -j FIREWALL-OUTPUT-INET
+done
+
+# Some may access special ports
+for userport in \
+    chrony:udp/ntp root:udp/ntp \
+    root:tcp/http root:tcp/https \
+    xbmc:tcp/http xbmc:tcp/https \
+    root:tcp/domain \
+    unbound:udp/domain unbound:tcp/domain \
+    unbound:tcp/853 \
+    flexget:tcp/http flexget:tcp/https; do
+
+    ip46tables -A FIREWALL-OUTPUT -o internet \
+        -m owner --uid-owner ${userport%:*} \
+        -p ${${userport#*:}%/*} --dport ${${userport#*:}#*/} \
+        -j ACCEPT
+done
+
+reject FIREWALL-OUTPUT

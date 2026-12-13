@@ -1,0 +1,76 @@
+# -*- sh -*-
+
+function ip46tables () {
+    emulate -L zsh +x
+    iptables "$@"
+    ip6tables "$@"
+}
+
+function reject () {
+    chain=$1 ; shift
+
+    # Those are noisy stuff
+    ip46tables -A $chain -p tcp -m multiport --dport 135,137,138,139,445 -j DROP
+    ip46tables -A $chain -p udp --sport 5353 --dport 5353 -j DROP   # mDNS
+    ip46tables -A $chain -p udp --sport 57621 --dport 57621 -j DROP # Spotify
+    ip46tables -A $chain -p udp --dport 1900 -j DROP # UPnP
+    ip46tables -A $chain -p udp --dport 5350 -j DROP # NAT-PMP
+    ip46tables -A $chain -p udp --dport 5351 -j DROP # NAT-PMP
+    ip46tables -A $chain -p udp --dport 6352 -j DROP # Cisco RLDP
+    # Handle multicast/broadcast differently
+    ip46tables -N $chain-MC
+    iptables   -A $chain -m addrtype --dst-type BROADCAST -j $chain-MC
+    ip46tables -A $chain -m addrtype --dst-type MULTICAST -j $chain-MC
+    ip46tables -A $chain-MC -m limit --limit 5/s --limit-burst 5 \
+        -j NFLOG --nflog-group 10${1:-1} \
+        --nflog-prefix "NF: $chain-reject-mc: "
+    ip46tables -A $chain-MC -j DROP
+    # Log the remaining
+    ip46tables -A $chain -m limit --limit 5/s --limit-burst 5 \
+        -j NFLOG --nflog-group ${1:-1} \
+        --nflog-prefix "NF: $chain-reject: "
+    # And reject
+    ip46tables -A $chain -p tcp -j REJECT --reject-with tcp-reset
+    iptables   -A $chain -p udp -j REJECT --reject-with icmp-admin-prohibited
+    ip6tables  -A $chain -p udp -j REJECT --reject-with icmp6-adm-prohibited
+    ip46tables -A $chain -j DROP
+}
+
+# DHCP and related
+function dhcp () {
+    chain=$1 ; shift
+
+    iptables   -A $chain-INPUT -p udp --source-port bootpc --destination-port bootps -j ACCEPT
+    ip6tables  -A $chain-INPUT -p udp --source-port dhcpv6-client --destination-port dhcpv6-server -j ACCEPT
+    ip6tables  -A $chain-INPUT -p icmpv6 --icmpv6-type router-solicitation -j ACCEPT
+    ip46tables -A $chain-INPUT -p udp --destination-port ntp -j ACCEPT
+    ip46tables -A $chain-INPUT -p udp --destination-port domain -j ACCEPT
+    ip46tables -A $chain-INPUT -p tcp --destination-port domain -j ACCEPT
+    ip46tables -A $chain-INPUT -p tcp --destination-port 853 -j ACCEPT
+}
+
+# ICMP
+function icmp () {
+    chain=$1 ; shift
+    limit=${2:-100}
+    iptables  -A $chain -p icmp --icmp-type echo-request -m limit --limit ${limit}/s -j ACCEPT
+    iptables  -A $chain -p icmp --icmp-type echo-request -j DROP
+    ip6tables -A $chain -p icmpv6 --icmpv6-type echo-request -m limit --limit ${limit}/s -j ACCEPT
+    ip6tables -A $chain -p icmpv6 --icmpv6-type echo-request -j DROP
+    ip6tables -A $chain -p icmpv6 --icmpv6-type 143 -m limit --limit ${limit}/s -j ACCEPT
+    ip6tables -A $chain -p icmpv6 --icmpv6-type 143 -j DROP
+}
+
+# Access to public services on eizo
+function public () {
+    chain=$1 ; shift
+    ip46tables -A $chain-INPUT -p tcp --dport ssh -j ACCEPT
+}
+
+typeset -a lans
+() {
+    setopt extendedglob
+    lans=(${~:-/sys/class/net/*(-/)})
+    lans=(${lans##*/})
+    lans=(${(MOn)lans:#(lan-|wlan-)*})
+}
