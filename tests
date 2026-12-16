@@ -131,7 +131,7 @@ for host in "$@"; do
     jq -e --arg host "$host" '.servers.value[]
         | select(.name == $host or (.name | startswith($host + ".")))
         | select(.tags | index("dns"))' cdktf.json > /dev/null || continue
-    retries=3
+    retries=5
     for version in 4 6; do
         ip -$version route show default | grep -q . || continue
         for zone in y.luffy.cx acme.luffy.cx; do
