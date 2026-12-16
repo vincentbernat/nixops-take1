@@ -87,6 +87,14 @@ for host in "$@"; do
 done
 
 status=0
+
+hurl --test \
+     --connect-timeout 2 \
+     --max-time 5 \
+     --retry 3 \
+     --retry-interval 2000 \
+     "$tmpdir"/*.hurl || status=1
+
 retries=0
 check() {
     for retry in $(seq 0 $retries); do
@@ -150,10 +158,4 @@ for host in "$@"; do
     done
 done
 
-hurl --test \
-     --connect-timeout 2 \
-     --max-time 5 \
-     --retry 3 \
-     --retry-interval 2000 \
-     "$tmpdir"/*.hurl || status=1
 exit $status
