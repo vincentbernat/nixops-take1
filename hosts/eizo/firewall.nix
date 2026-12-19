@@ -9,6 +9,8 @@ in
   systemd.services.firewall = {
     description = "Setup firewall";
     unitConfig.DefaultDependencies = false;
+    requires = [ "sys-subsystem-net-devices-eth0.device" ];
+    after = [ "sys-subsystem-net-devices-eth0.device" ];
     before = [ "network-pre.target" ];
     wants = [ "network-pre.target" ];
     wantedBy = [ "multi-user.target" ];
@@ -32,9 +34,9 @@ in
   # "Manual" activation of internet to ensure the firewall is present.
   systemd.services.internet = {
     description = "Bring up Internet interface";
-    requires = [ "firewall.service" ];
+    requires = [ "firewall.service" "sys-subsystem-net-devices-internet.device" ];
     wants = [ "systemd-networkd.service" ];
-    after = [ "firewall.service" "systemd-networkd.service" ];
+    after = [ "firewall.service" "systemd-networkd.service" "sys-subsystem-net-devices-internet.device" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       Type = "oneshot";
