@@ -8,7 +8,5 @@
   };
   gids = {
     nas = 999;
-    xbmc = 997;
-    flexget = 998;
   };
 }

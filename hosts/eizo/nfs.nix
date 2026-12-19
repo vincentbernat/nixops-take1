@@ -23,7 +23,7 @@ in
     exports = lib.concatMapStrings
       (name: "/nfs/${name} "
         + lib.concatMapStringsSep " "
-        (host: "${host}(rw,all_squash,no_subtree_check,insecure,anonuid=${toString ids.uids.xbmc},anongid=${toString ids.gids.xbmc})")
+        (host: "${host}(rw,all_squash,no_subtree_check,insecure,anonuid=${toString ids.uids.xbmc},anongid=${toString ids.gids.nas})")
         clients
         + "\n")
       (lib.attrNames exports);

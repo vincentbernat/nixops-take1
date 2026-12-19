@@ -13,8 +13,7 @@ in
     config = { pkgs, ... }: {
       users.groups = {
         nas.gid = ids.gids.nas;
-        xbmc.gid = ids.gids.xbmc;
-        flexget.gid = ids.gids.flexget;
+        flexget = { };
       };
       users.users = {
         flexget = {
@@ -26,8 +25,7 @@ in
         xbmc = {
           isSystemUser = true;
           uid = ids.uids.xbmc;
-          group = "xbmc";
-          extraGroups = [ "nas" ];
+          group = "nas";
         };
       };
 

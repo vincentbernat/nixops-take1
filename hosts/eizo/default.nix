@@ -58,16 +58,14 @@ in
   # the users should also exist on the host for the firewall.
   users.groups = {
     nas.gid = ids.gids.nas;
-    xbmc.gid = ids.gids.xbmc;
-    flexget.gid = ids.gids.flexget;
+    flexget = { };
   };
   users.users = {
     bernat.extraGroups = [ "nas" ];
     xbmc = {
       isSystemUser = true;
       uid = ids.uids.xbmc;
-      group = "xbmc";
-      extraGroups = [ "nas" ];
+      group = "nas";
     };
     transmission = {
       isSystemUser = true;
