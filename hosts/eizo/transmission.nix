@@ -49,7 +49,13 @@ in
         };
       };
       # Flexget puts files in other directories below the download directory.
-      systemd.services.transmission.serviceConfig.BindPaths = [ download ];
+      systemd.services.transmission.serviceConfig = {
+        BindPaths = [ download ];
+        # In a container, /run/host is read-only and systemd cannot set up a
+        # root directory. See NixOS/nixpkgs#258793.
+        RootDirectory = lib.mkForce "";
+        RootDirectoryStartOnly = lib.mkForce false;
+      };
     };
   };
 }
