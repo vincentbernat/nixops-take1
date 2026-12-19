@@ -62,7 +62,6 @@ done
 for userport in \
     chrony:udp/ntp root:udp/ntp \
     root:tcp/http root:tcp/https \
-    kodi:tcp/http kodi:tcp/https \
     postfix:tcp/submissions \
     root:tcp/domain \
     unbound:udp/domain unbound:tcp/domain \
