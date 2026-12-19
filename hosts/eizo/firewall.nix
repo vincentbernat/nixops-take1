@@ -25,11 +25,23 @@ in
     };
   };
 
-  # No network without a firewall
   systemd.services.systemd-networkd = {
     wants = [ "firewall.service" ];
     after = [ "firewall.service" ];
-    serviceConfig.ExecStartPre = "+${pkgs.systemd}/bin/systemctl is-active --quiet firewall.service";
+  };
+  # "Manual" activation of internet to ensure the firewall is present.
+  systemd.services.internet = {
+    description = "Bring up Internet interface";
+    requires = [ "firewall.service" ];
+    wants = [ "systemd-networkd.service" ];
+    after = [ "firewall.service" "systemd-networkd.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.systemd}/bin/networkctl up internet";
+      ExecStop = "${pkgs.systemd}/bin/networkctl down internet";
+    };
   };
 
   # Logging

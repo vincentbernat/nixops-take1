@@ -71,7 +71,11 @@ in
         address = [ iface.ipv4 ] ++ lib.optional (iface ? ipv6) iface.ipv6;
         routes = lib.optional (iface ? gateway4) { Gateway = iface.gateway4; }
           ++ lib.optional (iface ? gateway6) { Gateway = iface.gateway6; };
-        linkConfig = lib.mkIf (name == "internet") { RequiredForOnline = "routable"; };
+        # Brought up by internet.service, after the firewall
+        linkConfig = lib.mkIf (name == "internet") {
+          RequiredForOnline = "routable";
+          ActivationPolicy = "manual";
+        };
       })
       interfaces;
   };
