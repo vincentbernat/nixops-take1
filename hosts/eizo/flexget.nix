@@ -47,7 +47,7 @@ in
       systemd.services.flexget-move = {
         description = "Move episodes downloaded by FlexGet";
         startAt = "*:0/10";
-        path = [ (import ./kodi-cli.nix pkgs) ];
+        path = [ (import ./kodi-send.nix pkgs) ];
         serviceConfig = {
           Type = "oneshot";
           User = "kodi";
@@ -73,7 +73,7 @@ in
             for d in **/*(N/^F); do
                 rmdir $d
             done
-            (( ! $new )) || kodi-cli -m > /dev/null
+            (( ! $new )) || kodi-send --action='UpdateLibrary(video)' > /dev/null
           '';
         };
       };

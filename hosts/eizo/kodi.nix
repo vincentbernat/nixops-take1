@@ -1,11 +1,11 @@
 { pkgs, ... }:
 let
-  kodi-cli = import ./kodi-cli.nix pkgs;
+  kodi-send = import ./kodi-send.nix pkgs;
   dataDir = "/srv/system/mysql";
   dumpDir = "/srv/media/data";
 in
 {
-  environment.systemPackages = [ kodi-cli ];
+  environment.systemPackages = [ kodi-send ];
 
   # Shared library for Kodi clients
   luffy.containers.mysql = {
@@ -37,7 +37,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       User = "kodi";
-      ExecStart = "${kodi-cli}/bin/kodi-cli -m";
+      ExecStart = "${kodi-send}/bin/kodi-send --action=UpdateLibrary(video)";
     };
   };
   systemd.services.kodi-clean-library = {
@@ -46,7 +46,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       User = "kodi";
-      ExecStart = "${kodi-cli}/bin/kodi-cli -n";
+      ExecStart = "${kodi-send}/bin/kodi-send --action=CleanLibrary(video,silent=true)";
     };
   };
 }
