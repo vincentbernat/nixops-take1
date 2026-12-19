@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 let
   interfaces = import ./interfaces.nix;
   lans = lib.filterAttrs (name: _: lib.hasPrefix "lan-" name) interfaces;
@@ -25,6 +25,13 @@ let
       second = toString (network + 2);
       beforeLast = toString (network + size - 2);
     };
+
+  ether-wake = pkgs.linkFarm "ether-wake" [
+    {
+      name = "bin/ether-wake";
+      path = "${pkgs.busybox}/bin/busybox";
+    }
+  ];
 in
 {
   networking = {
@@ -35,6 +42,11 @@ in
     search = [ "home.arpa" ];
   };
   services.resolved.enable = lib.mkForce false;
+
+  environment.systemPackages = [
+    ether-wake
+    pkgs.iptables
+  ];
 
   systemd.network = {
     enable = true;
@@ -133,7 +145,7 @@ in
             others = lib.attrValues (lib.removeAttrs lans [ name ]);
           in
           "tag:${name},option:classless-static-route,0.0.0.0/0,${gateway}"
-          + lib.concatMapStrings (o: ",${(ipv4 o.ipv4).network},${gateway}") others)
+            + lib.concatMapStrings (o: ",${(ipv4 o.ipv4).network},${gateway}") others)
         lans;
     };
   };
