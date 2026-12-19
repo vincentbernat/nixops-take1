@@ -1,6 +1,5 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 let
-  ids = import ./ids.nix;
   kodi-cli = import ./kodi-cli.nix pkgs;
   dataDir = "/srv/system/mysql";
   dumpDir = "/srv/media/data";
@@ -12,8 +11,6 @@ in
   luffy.containers.mysql = {
     mounts = [ dataDir dumpDir ];
     config = { pkgs, ... }: {
-      users.users.mysql.uid = lib.mkForce ids.uids.mysql;
-      users.groups.mysql.gid = lib.mkForce ids.gids.mysql;
       services.mysql = {
         enable = true;
         package = pkgs.mariadb_118;
