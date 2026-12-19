@@ -43,6 +43,17 @@ in
     usbutils
   ];
 
+  # Root password for the console
+  deployment.keys.root-password = {
+    keyCommand = [
+      "bash"
+      "-c"
+      "pass show personal/nixops/secrets | sed -n 's/^EIZO_ROOT_PASSWORD_HASH=//p'"
+    ];
+    destDir = "/var/keys";
+  };
+  users.users.root.hashedPasswordFile = "/var/keys/root-password";
+
   # Users owning files on the NAS volumes. Some services run in containers but
   # the users should also exist on the host for the firewall.
   users.groups = {

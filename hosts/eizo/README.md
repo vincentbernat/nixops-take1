@@ -18,8 +18,6 @@ with `nixos-install` from Debian.
 
 - GRUB from NixOS is not signed, so Secure Boot needs to be disabled. Check with
   `mokutil --sb-state`.
-- No account has a password. Maybe I need to set one with
-  `users.users.root.hashedPassword`?
 
 ## Prepare the new root
 
@@ -62,15 +60,24 @@ nixos-install --root /mnt --system /nix/store/…-nixos-system-eizo-… --no-roo
 GRUB is installed in `EFI/NixOS-boot` on the EFI partition, with a new boot
 entry.
 
+Colmena uploads the root password only on deploy. For the console on the first
+boot, copy it from the workstation:
+
+```
+pass show personal/nixops/secrets \
+  | sed -n 's/^EIZO_ROOT_PASSWORD_HASH=//p' \
+  | ssh root@eizo 'install -D -m 0600 /dev/stdin /mnt/var/keys/root-password'
+```
+
 ## First boot
 
 `grub-install` puts NixOS first in the boot order. Put Debian first again and
 boot NixOS only once. If it does not work, a power cycle boots Debian.
 
 ```
-efibootmgr                         # find the NixOS-boot entry, for example 0004
-efibootmgr -o 0000,0004,0003,0002
-efibootmgr -n 0004
+efibootmgr                         # NixOS-boot-efi = 0001
+efibootmgr -o 0000,0001,0003,0002
+efibootmgr -n 0001
 reboot
 ```
 
