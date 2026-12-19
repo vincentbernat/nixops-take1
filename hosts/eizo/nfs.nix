@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 let
   ids = import ./ids.nix;
   clients = [ "eizo.home.arpa" "kodi.home.arpa" ];
@@ -23,7 +23,7 @@ in
     exports = lib.concatMapStrings
       (name: "/nfs/${name} "
         + lib.concatMapStringsSep " "
-        (host: "${host}(rw,all_squash,no_subtree_check,insecure,anonuid=${toString ids.uids.xbmc},anongid=${toString ids.gids.nas})")
+        (host: "${host}(rw,all_squash,no_subtree_check,insecure,anonuid=${toString config.ids.uids.kodi},anongid=${toString ids.gids.nas})")
         clients
         + "\n")
       (lib.attrNames exports);

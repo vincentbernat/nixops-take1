@@ -45,7 +45,7 @@ ip46tables -A FIREWALL-OUTPUT -p udp --sport 5350 -o lan-games -j ACCEPT
 ip46tables -A FIREWALL-OUTPUT -p udp --sport 5351 -o lan-games -j ACCEPT
 
 # Can interact with Kodi on TV lan
-for user in xbmc bernat; do
+for user in kodi bernat; do
     ip46tables -A FIREWALL-OUTPUT -p udp --dport 9777 -o lan-tv -m owner --uid-owner $user -j ACCEPT
     ip46tables -A FIREWALL-OUTPUT -p tcp --dport 8080 -o lan-tv -m owner --uid-owner $user -j ACCEPT
 done
@@ -62,7 +62,7 @@ done
 for userport in \
     chrony:udp/ntp root:udp/ntp \
     root:tcp/http root:tcp/https \
-    xbmc:tcp/http xbmc:tcp/https \
+    kodi:tcp/http kodi:tcp/https \
     postfix:tcp/submissions \
     root:tcp/domain \
     unbound:udp/domain unbound:tcp/domain \

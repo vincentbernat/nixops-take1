@@ -2,8 +2,6 @@
 # the files on the NAS volumes.
 {
   uids = {
-    xbmc = 998;
-    transmission = 114;
     flexget = 999;
   };
   gids = {

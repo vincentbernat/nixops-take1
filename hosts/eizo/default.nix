@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 let
   ids = import ./ids.nix;
 in
@@ -62,14 +62,14 @@ in
   };
   users.users = {
     bernat.extraGroups = [ "nas" ];
-    xbmc = {
+    kodi = {
       isSystemUser = true;
-      uid = ids.uids.xbmc;
+      uid = config.ids.uids.kodi;
       group = "nas";
     };
     transmission = {
       isSystemUser = true;
-      uid = ids.uids.transmission;
+      uid = config.ids.uids.transmission;
       group = "nas";
     };
     flexget = {

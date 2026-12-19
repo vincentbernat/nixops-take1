@@ -10,7 +10,7 @@ in
 {
   luffy.containers.flexget = {
     mounts = [ home "/srv/media" ];
-    config = { pkgs, ... }: {
+    config = { config, pkgs, ... }: {
       users.groups = {
         nas.gid = ids.gids.nas;
         flexget = { };
@@ -22,9 +22,9 @@ in
           group = "flexget";
           inherit home;
         };
-        xbmc = {
+        kodi = {
           isSystemUser = true;
-          uid = ids.uids.xbmc;
+          uid = config.ids.uids.kodi;
           group = "nas";
         };
       };
@@ -50,7 +50,7 @@ in
         path = [ (import ./kodi-cli.nix pkgs) ];
         serviceConfig = {
           Type = "oneshot";
-          User = "xbmc";
+          User = "kodi";
           ExecStart = pkgs.writeScript "flexget-move" ''
             #!${pkgs.zsh}/bin/zsh
             setopt extendedglob

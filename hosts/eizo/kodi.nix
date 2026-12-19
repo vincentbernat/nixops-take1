@@ -36,7 +36,7 @@ in
     startAt = "0/6:05";
     serviceConfig = {
       Type = "oneshot";
-      User = "xbmc";
+      User = "kodi";
       ExecStart = "${kodi-cli}/bin/kodi-cli -m";
     };
   };
@@ -45,7 +45,7 @@ in
     startAt = "03:45";
     serviceConfig = {
       Type = "oneshot";
-      User = "xbmc";
+      User = "kodi";
       ExecStart = "${kodi-cli}/bin/kodi-cli -n";
     };
   };

@@ -9,10 +9,6 @@ in
     mounts = [ home download ];
     config = { pkgs, ... }: {
       users.groups.nas.gid = ids.gids.nas;
-      users.users.transmission = {
-        uid = lib.mkForce ids.uids.transmission;
-        group = lib.mkForce "nas";
-      };
       services.transmission = {
         enable = true;
         package = pkgs.transmission_4;
