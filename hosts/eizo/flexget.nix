@@ -31,6 +31,8 @@ in
         };
       };
 
+      environment.systemPackages = [ pkgs.flexget ];
+
       systemd.services.flexget = {
         description = "Run FlexGet tasks";
         startAt = "*:33";
