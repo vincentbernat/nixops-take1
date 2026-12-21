@@ -65,6 +65,7 @@ for userport in \
     root:tcp/domain \
     unbound:udp/domain unbound:tcp/domain \
     unbound:tcp/853 \
+    fwupd-refresh:tcp/443 \
     flexget:tcp/http flexget:tcp/https; do
 
     ip46tables -A FIREWALL-OUTPUT -o internet \
