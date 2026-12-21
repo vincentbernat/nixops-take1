@@ -62,26 +62,28 @@ in
 
   # Users owning files on the NAS volumes. Some services run in containers but
   # the users should also exist on the host for the firewall.
-  users.groups = {
-    nas.gid = ids.gids.nas;
-    flexget = { };
-  };
-  users.users = {
-    bernat.extraGroups = [ "nas" ];
-    kodi = {
-      isSystemUser = true;
-      uid = config.ids.uids.kodi;
-      group = "nas";
+  users = {
+    groups = {
+      nas.gid = ids.gids.nas;
+      flexget = { };
     };
-    transmission = {
-      isSystemUser = true;
-      uid = config.ids.uids.transmission;
-      group = "nas";
-    };
-    flexget = {
-      isSystemUser = true;
-      uid = ids.uids.flexget;
-      group = "flexget";
+    users = {
+      bernat.extraGroups = [ "nas" ];
+      kodi = {
+        isSystemUser = true;
+        uid = config.ids.uids.kodi;
+        group = "nas";
+      };
+      transmission = {
+        isSystemUser = true;
+        uid = config.ids.uids.transmission;
+        group = "nas";
+      };
+      flexget = {
+        isSystemUser = true;
+        uid = ids.uids.flexget;
+        group = "flexget";
+      };
     };
   };
 }
