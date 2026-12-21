@@ -18,20 +18,26 @@ in
   networking.firewall.enable = lib.mkForce false;
   security.lockKernelModules = lib.mkForce false;
 
-  services.logind.settings.Login = lib.genAttrs [
-    "HandlePowerKey"
-    "HandleSuspendKey"
-    "HandleHibernateKey"
-    "HandleLidSwitch"
-    "HandleLidSwitchExternalPower"
-    "HandleLidSwitchDocked"
-    "HandleRebootKey"
-  ]
-    (_: "ignore");
-
   luffy.postfix.enable = true;
-  services.fwupd.enable = true;
-  services.lldpd.enable = true;
+
+  services = {
+    logind.settings.Login = lib.genAttrs [
+      "HandlePowerKey"
+      "HandleSuspendKey"
+      "HandleHibernateKey"
+      "HandleLidSwitch"
+      "HandleLidSwitchExternalPower"
+      "HandleLidSwitchDocked"
+      "HandleRebootKey"
+    ]
+      (_: "ignore");
+    fwupd.enable = true;
+    lldpd.enable = true;
+    smartd = {
+      enable = true;
+      defaults.monitored = "-a -s (S/../.././02|L/../../6/04)"; # Short test: 2AM daily. Long test: 4AM on Saturday.
+    };
+  };
 
   environment.systemPackages = with pkgs; [
     iptables
