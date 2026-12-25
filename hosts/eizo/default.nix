@@ -9,6 +9,7 @@ in
     ./kodi.nix
     ./network.nix
     ./nfs.nix
+    ./sftp.nix
     ./transmission.nix
     ./web.nix
   ];
