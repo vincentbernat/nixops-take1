@@ -1,3 +1,4 @@
+{ pkgs, lib, ... }:
 let
   redirectVhost = to: {
     luffy.http = true;
@@ -10,6 +11,7 @@ let
     luffy.strictTransportSecurity = true;
     extraConfig = "import media";
   };
+  blog = "/data/webserver/vincent.bernat.ch";
 in
 {
   luffy.caddy.enable = true;
@@ -146,5 +148,77 @@ in
         redir https://vincent.bernat.ch{uri} 301
       }
     '';
+  };
+
+  # Search server for the blog. The code comes with the site.
+  systemd.sockets.luffy-search = {
+    wantedBy = [ "sockets.target" ];
+    unitConfig = {
+      RequiresMountsFor = blog;
+      ConditionPathExists = "${blog}/search.mjs";
+    };
+    socketConfig = {
+      ListenStream = "127.0.0.5:8089";
+      IPAddressAllow = "localhost";
+      IPAddressDeny = "any";
+    };
+  };
+  systemd.services.luffy-search = {
+    # Also start the socket, if search.mjs was missing during boot
+    requires = [ "luffy-search.socket" ];
+    after = [ "luffy-search.socket" ];
+    unitConfig.ConditionPathExists = "${blog}/search.mjs";
+    # Only the closure of ExecStart is visible
+    confinement = {
+      enable = true;
+      binSh = null;
+    };
+    serviceConfig = {
+      ExecStart = "${lib.getExe pkgs.nodejs-slim} ${blog}/search.mjs";
+      BindReadOnlyPaths = [ blog ];
+      Restart = "on-failure";
+      MemoryMax = "512M";
+      TasksMax = 32;
+
+      # Temporary user
+      DynamicUser = true;
+      UMask = "0077";
+
+      # Only the socket from systemd is usable
+      PrivateNetwork = true;
+      RestrictAddressFamilies = "none";
+      IPAddressDeny = "any";
+
+      # No privileges, and no way to get them
+      CapabilityBoundingSet = "";
+      NoNewPrivileges = true;
+      RestrictSUIDSGID = true;
+
+      # Read-only files, and no view of other processes or devices
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      ProtectProc = "invisible";
+      ProcSubset = "pid";
+      PrivateIPC = true;
+      DevicePolicy = "closed";
+
+      # No changes to the kernel or the system state
+      ProtectHostname = true;
+      ProtectClock = true;
+      ProtectKernelLogs = true;
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      LockPersonality = true;
+      # MemoryDenyWriteExecute is not possible: WebAssembly needs the JIT
+
+      # Syscall filtering
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [
+        "@system-service"
+        "~@privileged @resources"
+        "~@aio @chown @keyring @memlock @setuid @sync @timer"
+      ];
+      SystemCallErrorNumber = "EPERM";
+    };
   };
 }
