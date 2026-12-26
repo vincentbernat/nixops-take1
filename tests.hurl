@@ -110,6 +110,23 @@ HTTP 400
 [Asserts]
 header "Content-Type" == "image/gif"
 
+GET https://vincent.bernat.ch/en/search?q=linux
+HTTP 200
+[Asserts]
+header "Content-Type" startsWith "text/html"
+xpath "count(//*[@class='lf-search-result'])" == 10
+xpath "string(//*[@class='lf-search-result'][1]//a/@href)" startsWith "/en/"
+
+GET https://vincent.bernat.ch/fr/search?q=linux
+HTTP 200
+[Asserts]
+header "Content-Type" startsWith "text/html"
+xpath "count(//*[@class='lf-search-result'])" == 10
+xpath "string(//*[@class='lf-search-result'][1]//a/@href)" startsWith "/fr/"
+
+GET https://vincent.bernat.ch/search.mjs
+HTTP 404
+
 GET https://vincent.bernat.ch/$
 HTTP 404
 
