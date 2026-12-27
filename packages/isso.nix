@@ -12,7 +12,7 @@ python3Packages.buildPythonPackage rec {
     owner = "vincentbernat";
     repo = pname;
     rev = "vbe/master";
-    hash = "sha256-tLyi8NYr4WB1Hcf3IRJ1vb9JW/NKNcxtN9Spnfw00mc=";
+    hash = "sha256-+cViuVSV4zVSiaYGOf9BugfVx3fqgYQlfr0zNAXhbNk=";
   };
 
   propagatedBuildInputs = with python3Packages; [
