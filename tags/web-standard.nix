@@ -167,7 +167,10 @@ in
     # Also start the socket, if search.mjs was missing during boot
     requires = [ "luffy-search.socket" ];
     after = [ "luffy-search.socket" ];
-    unitConfig.ConditionPathExists = "${blog}/search.mjs";
+    unitConfig = {
+      ConditionPathExists = "${blog}/search.mjs";
+      StartLimitIntervalSec = 0;
+    };
     # Only the closure of ExecStart is visible
     confinement = {
       enable = true;
@@ -177,6 +180,9 @@ in
       ExecStart = "${lib.getExe pkgs.nodejs-slim} ${blog}/search.mjs";
       BindReadOnlyPaths = [ blog ];
       Restart = "on-failure";
+      RestartSec = "100ms";
+      RestartSteps = 4;
+      RestartMaxDelaySec = "10s";
       MemoryMax = "512M";
       TasksMax = 32;
 
